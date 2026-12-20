@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linewise – Smart Queue Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#e8eee9;--surface:#fbfcf9;--ink:#10302a;--mute:#5b706a;--line:#c9d6cf;--tok:#f2c230;--tokink:#2b2200;--sig:#d9482b;--ok:#1f7a5a;
+--d:'Bricolage Grotesque','Trebuchet MS',sans-serif;--b:'Figtree','Segoe UI',Arial,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a17;--surface:#13261f;--ink:#e6f0ea;--mute:#93aba2;--line:#264037;--tok:#f2c230;--tokink:#2b2200;--sig:#ff7a59;--ok:#5fd0a3}}
+:root[data-theme="dark"]{--bg:#0c1a17;--surface:#13261f;--ink:#e6f0ea;--mute:#93aba2;--line:#264037;--sig:#ff7a59;--ok:#5fd0a3}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--b)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 18px 48px}
+nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.brand{font:800 22px var(--d);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:14px;background:var(--tok);border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--tok) 35%,transparent)}
+.sdg{font-size:13px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
+h1{font:800 clamp(34px,6vw,58px)/1.02 var(--d);letter-spacing:-.03em;margin:0 0 14px}
+.lead{color:var(--mute);max-width:46ch;margin:0 0 18px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pills span{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;background:var(--surface)}
+.board{background:var(--ink);color:var(--bg);border-radius:22px;padding:22px;position:relative}
+@media(prefers-color-scheme:dark){.board{background:#000;color:#e6f0ea}}
+.board small{opacity:.7;font-size:14px}
+.big{font:800 clamp(88px,18vw,150px)/.95 var(--d);color:var(--tok);letter-spacing:-.04em;margin:6px 0 10px}
+.big.pulse{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.92);opacity:.4}100%{transform:none;opacity:1}}
+.stats{display:flex;gap:22px;border-top:1px dashed rgba(255,255,255,.25);padding-top:12px}
+.stats b{font:700 24px var(--d);display:block}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px}.live:before{content:"";width:8px;height:8px;border-radius:50%;background:#4be0a1}
+.demo{margin-top:34px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px}
+.tabs{display:flex;gap:6px;background:var(--bg);border-radius:12px;padding:4px;width:max-content;max-width:100%;margin-bottom:18px}
+.tabs button{font:600 15px var(--b);border:0;background:none;color:var(--mute);padding:8px 16px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+h2{font:700 20px var(--d);margin:0 0 6px;letter-spacing:-.01em}
+.row{display:flex;gap:8px;margin:10px 0}
+input[type=text]{flex:1;min-width:0;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.btn{font:700 15px var(--b);border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:var(--tok);color:var(--tokink)}
+.btn.alt{background:var(--ink);color:var(--bg)}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ticket{margin-top:14px;padding:18px 20px;background:var(--tok);color:var(--tokink);border-radius:14px;position:relative;
+-webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .n{font:800 54px/1 var(--d)}.ticket p{margin:4px 0 0;font-weight:600}
+.ticket.go{background:var(--ok);color:#fff}.ticket.soon{background:var(--sig);color:#fff}
+.muted{color:var(--mute);font-size:14px}
+ul.q{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto}
+ul.q li{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
+ul.q li b{font:700 17px var(--d)}ul.q li.me{background:color-mix(in srgb,var(--tok) 25%,transparent);border-radius:8px;padding-inline:10px}
+.tag{font-size:12px;border-radius:99px;padding:2px 10px;border:1px solid var(--line);color:var(--mute)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+label.sl{display:block;font-size:14px;margin-top:14px}input[type=range]{width:100%;accent-color:var(--sig)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.steps div{padding:4px 0;border-top:3px solid var(--ink)}.steps h3{font:700 18px var(--d);margin:10px 0 4px}.steps p{margin:0;color:var(--mute);font-size:15px}
+.sdgs{margin-top:38px}.sdgs h2{font-size:26px;margin-bottom:12px}.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.sg div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}.sg b{display:block;font:800 30px var(--d);color:var(--sig)}.sg h3{font:700 15px var(--d);margin:2px 0 6px}.sg p{margin:0;font-size:13px;color:var(--mute);line-height:1.45}.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0 0}
+.alm{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--sig);color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.btn.sm{padding:6px 10px;font-size:13px}.alm[hidden]{display:none}.alm div{display:flex;flex-direction:column}.alm b{font:800 18px var(--d)}.alm span{font-size:13px;opacity:.92}.alm .btn{background:#fff;color:#10302a;white-space:nowrap}
+@media(max-width:900px){.sg{grid-template-columns:1fr 1fr}}
+footer{margin-top:36px;color:var(--mute);font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.hero,.cols,.steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.big.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><div class="brand"><i></i>Linewise</div><span class="sdg">Supports SDG 4, 9, 10, 11 and 17</span></nav>
+
+<section class="hero">
+ <div>
+  <h1>Know your turn before you stand in line.</h1>
+  <p class="lead">Linewise gives every visitor a digital token, shows the live queue, and tells them roughly how long they will wait. Staff call the next person with one tap.</p>
+  <div class="pills"><span>College canteen</span><span>Fee counter</span><span>Clinic OPD</span><span>Bank</span></div>
+ </div>
+ <div class="board" aria-live="polite">
+  <span class="live">Live display board</span>
+  <div><small>Now serving</small></div>
+  <div class="big" id="serving">–</div>
+  <div class="stats"><div><b id="waiting">0</b><small>waiting</small></div><div><b id="eta">0 min</b><small>wait if you join now</small></div><div><b id="done">0</b><small>served</small></div></div>
+ </div>
+</section>
+
+<section class="demo" aria-label="Try the queue">
+ <div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="v">I’m a visitor</button>
+  <button role="tab" aria-selected="false" data-t="c">I’m at the counter</button>
+ </div>
+
+ <div id="pv" class="cols">
+  <div>
+   <h2>Join the queue</h2>
+   <p class="muted">Enter your name to get a token. No app to install.</p>
+   <div class="row"><input type="text" id="name" placeholder="Your name" maxlength="20" aria-label="Your name"><button class="btn" id="join">Get token</button></div>
+   <label class="chk"><input type="checkbox" id="pri"> I am elderly or have a disability (priority lane)</label>
+   <button class="btn ghost" id="snd" type="button" style="margin-top:10px">Test alert sound</button>
+   <div id="mine"></div>
+  </div>
+  <div>
+   <h2>Waiting list</h2>
+   <p class="muted">Updates automatically.</p>
+   <ul class="q" id="list"></ul>
+  </div>
+ </div>
+
+ <div id="pc" class="cols" hidden>
+  <div>
+   <h2>Counter controls</h2>
+   <p class="muted">Call the next token or skip someone who did not show up.</p>
+   <div class="ctrl"><button class="btn" id="next">Call next</button><button class="btn alt" id="skip">Skip current</button><button class="btn ghost" id="add">Add walk-in</button></div>
+   <label class="sl">Average service time: <b id="avgv">3</b> min<input type="range" id="avg" min="1" max="10" value="3"></label>
+   <label class="sl"><input type="checkbox" id="sim" checked> Run demo (people join and counter calls automatically)</label>
+  </div>
+  <div>
+   <h2>Waiting list</h2>
+   <ul class="q" id="list2"></ul>
+  </div>
+ </div>
+</section>
+
+<section class="demo" style="margin-top:18px"><h2>Can’t come</h2><p class="muted">People who gave up their turn. The next person moves up automatically.</p><ul class="q" id="out"></ul></section>
+
+<section class="steps">
+ <div><h3>Join</h3><p>Scan a QR code or open the link, enter your name and receive a token number.</p></div>
+ <div><h3>Track</h3><p>See your position and estimated wait on your phone. Go and do something useful meanwhile.</p></div>
+ <div><h3>Get called</h3><p>An alarm rings when your turn is about 15 minutes away, so you can wait at home. Staff skip no-shows after two minutes.</p></div>
+</section>
+
+<section class="sdgs"><h2>Why this project matters</h2><div class="sg">
+<div><b>4</b><h3>Quality Education</h3><p>Students spend less time in lines and more time in class and labs.</p></div>
+<div><b>9</b><h3>Innovation and Infrastructure</h3><p>A low-cost web and IoT system that works on basic smartphones.</p></div>
+<div><b>10</b><h3>Reduced Inequalities</h3><p>Priority lane for elderly and disabled users, and fair first-come order.</p></div>
+<div><b>11</b><h3>Sustainable Communities</h3><p>Less crowding and paperless service at canteens, offices and clinics.</p></div>
+<div><b>17</b><h3>Partnerships</h3><p>Built with college and clinic staff, and shared openly with NGOs.</p></div>
+</div></section>
+
+<footer><span>Nirman Lab project · Smart Queue Management</span><span>Demo data is simulated.</span></footer>
+</div>
+
+<div id="alm" class="alm" role="alertdialog" aria-live="assertive" hidden><div><b id="almt"></b><span>This alarm keeps ringing until you stop it.</span></div><button class="btn" id="stop">Stop alarm</button></div>
+<script>
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(3,'0');
+const names=['Aarav','Diya','Rohan','Meera','Kabir','Ishita','Vivaan','Anaya','Neel','Sara','Tanvi','Yash'];
+const S={out:[],next:1,serving:null,q:[],done:0,avg:3,me:null,missed:false};
+function join(n,mine,pri){const t={n:S.next++,name:n,pri};if(pri){let i=0;while(i<S.q.length&&S.q[i].pri)i++;S.q.splice(i,0,t)}else S.q.push(t);if(mine)S.me=t.n;render();return t}
+let AC=null;const BT=.2,MEL=[[659,1],[784,1],[1047,1],[988,.5],[1047,.5],[1319,1],[1175,1],[1047,.5],[784,.5],[880,1],[1047,1],[1319,1],[1568,2.5]];
+function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function alertMe(msg,speak){
+  try{unlock();if(AC){let t0=AC.currentTime+.05;MEL.forEach(([f,b])=>{const d=b*BT,t=t0;t0+=d;
+    [[f,'sine',.28],[f*2,'triangle',.08]].forEach(([fr,ty,vol])=>{const o=AC.createOscillator(),g=AC.createGain();
+    o.type=ty;o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d*1.15);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d*1.2)})})}}catch(e){}
+  try{if(navigator.vibrate){const p=[];MEL.forEach(([f,b])=>{const d=b*BT*1000;p.push(Math.round(d*.65),Math.round(d*.35))});navigator.vibrate(p)}}catch(e){}
+  try{if(speak&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(msg);u.rate=.95;setTimeout(()=>speechSynthesis.speak(u),3600)}}catch(e){}
+}
+let ALM=null;
+function startAlarm(kind){
+  if(ALM)return;
+  const n=S.me?('Token '+S.me):'Token';
+  const msg=kind==='turn'?n+'. It is your turn. Please go to the counter.':kind==='soon'?n+'. Your turn is within 15 minutes. Please start heading to the counter.':'This is a test alarm.';
+  $('almt').textContent=kind==='turn'?'It\u2019s your turn now':kind==='soon'?'Your turn is within 15 minutes':'Test alarm';
+  $('alm').hidden=false;alertMe(msg,true);ALM=setInterval(()=>alertMe(msg,false),4600);
+}
+function stopAlarm(){clearInterval(ALM);ALM=null;$('alm').hidden=true;try{speechSynthesis.cancel();navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+$('stop').onclick=stopAlarm;
+$('snd').onclick=()=>{unlock();startAlarm('test')};
+function cancelTok(n){const i=S.q.findIndex(t=>t.n===n);if(i<0)return;S.out.push(S.q.splice(i,1)[0]);if(n===S.me)stopAlarm();render()}
+let askN=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-out]');if(!b)return;const n=+b.dataset.out;if(n!==S.me)return;
+  if(askN===n){askN=null;cancelTok(n)}else{askN=n;b.textContent='Tap again to confirm';setTimeout(()=>{if(askN===n){askN=null;render()}},3000)}});
+function call(skip){
+  if(S.serving&&!skip)S.done++;
+  if(S.serving&&S.serving.n===S.me&&skip)S.missed=true;
+  S.serving=S.q.shift()||null;render(true);if(S.serving&&S.me!==null&&S.serving.n===S.me){stopAlarm();startAlarm('turn')}}
+function render(pulse){
+  const sv=$('serving');sv.textContent=S.serving?pad(S.serving.n):'–';
+  if(pulse){sv.classList.remove('pulse');void sv.offsetWidth;sv.classList.add('pulse')}
+  $('waiting').textContent=S.q.length;$('done').textContent=S.done;
+  $('eta').textContent=(S.q.length*S.avg)+' min';
+  const html=S.q.length?S.q.map((t,i)=>`<li class="${t.n===S.me?'me':''}"><span><b>${pad(t.n)}</b> ${t.name}${t.n===S.me?' (you)':''}</span><span class="tag">${t.pri?'priority · ':''}${i} ahead</span></li>`).join(''):'<li class="muted">No one is waiting.</li>';
+  $('list').innerHTML=html;
+  $('list2').innerHTML=S.q.length?S.q.map((t,i)=>`<li><span><b>${pad(t.n)}</b> ${t.name}${t.pri?' (priority)':''}</span><span class="tag">${i} ahead</span></li>`).join(''):'<li class="muted">No one is waiting.</li>';
+  $('out').innerHTML=S.out.length?S.out.map(t=>`<li><span><b>${pad(t.n)}</b> ${t.name}</span><span class="tag">gave up turn</span></li>`).join(''):'<li class="muted">Nobody yet.</li>';
+  const m=$('mine'),pos=S.q.findIndex(t=>t.n===S.me);
+  if(S.me===null)m.innerHTML='';
+  else if(S.serving&&S.serving.n===S.me)m.innerHTML=`<div class="ticket go"><div class="n">${pad(S.me)}</div><p>It’s your turn. Please go to the counter.</p></div>`;
+  else if(pos>=0){const c=pos<=2?'soon':'',msg=pos<=2?'Get ready. You are almost up.':'Relax. An alarm will ring when your turn is about 15 minutes away.';
+    m.innerHTML=`<div class="ticket ${c}"><div class="n">${pad(S.me)}</div><p>${pos} ahead · about ${Math.max(pos,1)*S.avg} min</p><p style="font-weight:500">${msg}</p><button class="btn alt sm" data-out="${S.me}" style="margin-top:10px">I can’t come</button></div>`}
+  else m.innerHTML=`<div class="ticket" style="background:var(--line);color:var(--ink)"><div class="n">${pad(S.me)}</div><p>${S.out.some(t=>t.n===S.me)?'You gave up your turn. The next person has moved up.':S.missed?'Your token was skipped. Get a new token to rejoin.':'Token completed. Thank you!'}</p></div>`;
+  $('join').disabled=pos>=0;if(pos>0&&!S.warned&&pos*S.avg<=15){S.warned=true;startAlarm('soon')}}
+$('join').onclick=()=>{const v=$('name').value.trim();if(!v){$('name').focus();return}unlock();S.missed=false;S.warned=true;join(v,true,$('pri').checked);{const p=S.q.findIndex(t=>t.n===S.me);S.warned=p*S.avg<=15}$('name').value=''};
+$('name').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('next').onclick=()=>call(false);$('skip').onclick=()=>call(true);
+$('add').onclick=()=>join(names[Math.floor(Math.random()*names.length)]);
+$('avg').oninput=e=>{S.avg=+e.target.value;$('avgv').textContent=S.avg;render()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $('pv').hidden=b.dataset.t!=='v';$('pc').hidden=b.dataset.t!=='c'});
+setInterval(()=>{if($('sim').checked&&Math.random()<.55&&S.q.length<12)join(names[Math.floor(Math.random()*names.length)])},3500);
+setInterval(()=>{if($('sim').checked&&(S.q.length||S.serving))call(false)},6500);
+setInterval(()=>{if($('sim').checked&&S.q.length>2&&Math.random()<.3){const o=S.q.filter(t=>t.n!==S.me);if(o.length)cancelTok(o[Math.floor(Math.random()*o.length)].n)}},9000);
+for(let i=0;i<5;i++)join(names[i]);call(false);
+</script>
+</body>
+</html>
